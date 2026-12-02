@@ -1,0 +1,37 @@
+services:
+  api:
+    build: .
+    environment:
+      QA_DB_PATH: /data/qa.sqlite3
+    ports:
+      - "127.0.0.1:${QA_API_PORT:-8000}:8000"
+    volumes:
+      - qa_data:/data
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/salud', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Definí GRAFANA_ADMIN_PASSWORD antes de iniciar Grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:${QA_GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  qa_data:
+  prometheus_data:
+  grafana_data:
